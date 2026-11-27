@@ -1,0 +1,11 @@
+version: 2
+exposures:
+  - name: shop_performance
+    type: dashboard
+    maturity: medium
+    owner: {name: Samuel G., email: smule3.emanuele@gmail.com}
+    description: "Metabase dashboard for revenue, lifetime value, tenders and customer growth."
+    depends_on:
+      - ref('daily_shop_metrics')
+      - ref('dim_customers')
+      - ref('fct_payments')

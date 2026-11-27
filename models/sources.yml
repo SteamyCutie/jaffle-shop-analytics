@@ -1,0 +1,32 @@
+version: 2
+sources:
+  - name: shop
+    description: "Classic Jaffle Shop snapshots produced by the seed load hook."
+    schema: "{{ target.schema }}_raw"
+    config:
+      loaded_at_field: loaded_at
+      freshness:
+        warn_after: {count: 24, period: hour}
+        error_after: {count: 48, period: hour}
+    tables:
+      - name: customers
+        identifier: raw_customers_loaded
+        description: "One row per customer in the sample extract."
+        columns:
+          - name: id
+            description: "Original customer key."
+            data_tests: [unique, not_null]
+      - name: orders
+        identifier: raw_orders_loaded
+        description: "One row per order in the sample extract."
+        columns:
+          - name: id
+            description: "Original order key."
+            data_tests: [unique, not_null]
+      - name: payments
+        identifier: raw_payments_loaded
+        description: "One row per payment in the sample extract."
+        columns:
+          - name: id
+            description: "Original payment key."
+            data_tests: [unique, not_null]

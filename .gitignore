@@ -1,0 +1,9 @@
+.env
+.venv/
+data/*.duckdb*
+logs/
+target/
+dbt_packages/
+.user.yml
+__pycache__/
+*.credentials.json

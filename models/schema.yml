@@ -1,0 +1,188 @@
+version: 2
+models:
+  - name: stg_customers
+    description: "One cleaned row per source customer."
+    columns:
+      - name: customer_id
+        description: "Customer key."
+        data_tests:
+          - unique
+          - not_null
+      - name: first_name
+        description: "Trimmed first name."
+        data_tests:
+          - not_null
+      - name: last_name
+        description: "Last initial from the source."
+        data_tests:
+          - not_null
+  - name: stg_orders
+    description: "One cleaned row per order."
+    columns:
+      - name: order_id
+        description: "Order key."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Ordering customer."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: order_date
+        description: "Calendar date placed."
+        data_tests:
+          - not_null
+      - name: status
+        description: "Normalized order lifecycle state."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [completed, placed, shipped, returned, return_pending]
+      - name: order_age_days
+        description: "Days between order date and query date."
+  - name: stg_payments
+    description: "One tender line per payment."
+    columns:
+      - name: payment_id
+        description: "Payment key."
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: "Parent order."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: payment_method
+        description: "Instrument used."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [credit_card, bank_transfer, coupon, gift_card]
+      - name: amount_cents
+        description: "Integer US cents."
+        data_tests:
+          - not_null
+  - name: fct_payments
+    description: "Tender lines enriched with the order context."
+    columns:
+      - name: payment_id
+        description: "Payment grain."
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: "Parent order identifier."
+        data_tests:
+          - not_null
+      - name: customer_id
+        description: "Customer identifier."
+        data_tests:
+          - not_null
+      - name: order_date
+        description: "Order date."
+        data_tests:
+          - not_null
+      - name: amount_cents
+        description: "Tender value in cents."
+        data_tests:
+          - not_null
+      - name: amount_usd
+        description: "Tender value in dollars."
+        data_tests:
+          - not_null
+      - name: payment_method
+        description: "Tender category."
+        data_tests:
+          - not_null
+  - name: fct_orders
+    description: "One order with all payment lines aggregated before joining."
+    columns:
+      - name: order_id
+        description: "Order grain."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Customer identifier."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: order_date
+        description: "Date placed."
+        data_tests:
+          - not_null
+      - name: status
+        description: "Order state."
+        data_tests:
+          - not_null
+      - name: tender_cents
+        description: "All recorded tender including coupons."
+        data_tests:
+          - not_null
+      - name: revenue_cents
+        description: "Tender on completed orders only."
+        data_tests:
+          - not_null
+  - name: dim_customers
+    description: "All registered customers, including those with zero orders."
+    columns:
+      - name: customer_id
+        description: "Customer grain."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_name
+        description: "Display name; IDs distinguish namesakes."
+        data_tests:
+          - not_null
+      - name: first_order_date
+        description: "Null until the first order."
+      - name: order_count
+        description: "All orders regardless of status."
+        data_tests:
+          - not_null
+      - name: lifetime_revenue_cents
+        description: "Completed-order tender attributed to this customer."
+        data_tests:
+          - not_null
+      - name: is_new_customer
+        description: "First order in the final 30 days of sample activity."
+        data_tests:
+          - not_null
+  - name: daily_shop_metrics
+    description: "One row per date with order activity."
+    columns:
+      - name: order_date
+        description: "Active date."
+        data_tests:
+          - unique
+          - not_null
+      - name: orders
+        description: "Order count."
+        data_tests:
+          - not_null
+      - name: revenue_usd
+        description: "Completed-order tender in USD."
+        data_tests:
+          - not_null
+      - name: new_customers
+        description: "Customers making their first purchase."
+        data_tests:
+          - not_null
+      - name: cumulative_customers
+        description: "Distinct purchasers through this date."
+        data_tests:
+          - not_null

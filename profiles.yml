@@ -1,0 +1,16 @@
+shop_analytics:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: data/shop.duckdb
+      schema: analytics
+      threads: 2
+    bigquery:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT', 'replace-with-your-project') }}"
+      dataset: "{{ env_var('BQ_DATASET', 'analytics') }}"
+      location: "{{ env_var('BQ_LOCATION', 'US') }}"
+      threads: 2
+      maximum_bytes_billed: 1000000000

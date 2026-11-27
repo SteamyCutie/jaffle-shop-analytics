@@ -1,0 +1,43 @@
+name: Build and verify shop analytics
+on:
+  push:
+    paths-ignore: ['README.md', 'docs/**']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '25 5 * * 1'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MB_EMAIL: analyst@example.org
+      DBT_SEND_ANONYMOUS_USAGE_STATS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r requirements-bigquery.txt playwright==1.55.0
+      - run: dbt parse --profiles-dir . --target bigquery
+      - run: python scripts/build.py
+      - name: Launch the BI and documentation servers
+        run: |
+          echo "MB_PASSWORD=Aa1-$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          docker compose up -d
+          python -m http.server 8080 --bind 127.0.0.1 --directory target > "$RUNNER_TEMP/dbt-docs.log" 2>&1 &
+      - run: python -m metabase.capture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shop-analytics
+          path: |
+            data/shop.duckdb
+            docs/screenshots/
+            target/index.html
+            target/catalog.json
+            target/manifest.json
+            target/sources.json
+          retention-days: 30
